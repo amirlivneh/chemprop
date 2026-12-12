@@ -406,3 +406,19 @@ class TestCondensedGraphOfReactionFeaturizer:
 
         assert np.array_equal(molgraph.edge_index, expect_edge_index)
         assert np.array_equal(molgraph.rev_edge_index, expect_rev_edge_index)
+
+
+@pytest.mark.parametrize("mode", AVAILABLE_RXN_MODE_NAMES)
+@pytest.mark.parametrize("rxn_smi", [">>C", "C>>", ">>", ">>[CH3:1][OH:2]"])
+def test_empty_reaction_side(mode, rxn_smi):
+    """A side with no atoms (found by fuzz/harnesses/fuzz_reaction.py) must not crash."""
+    featurizer = CGRFeaturizer(mode_=mode)
+    rct_smi, _, pdt_smi = rxn_smi.split(">")
+    rct, pdt = make_mol(rct_smi), make_mol(pdt_smi)
+
+    molgraph = featurizer((rct, pdt))
+
+    n_atoms = max(rct.GetNumAtoms() + pdt.GetNumAtoms(), 1)
+    assert molgraph.V.shape == (n_atoms, featurizer.atom_fdim)
+    assert molgraph.E.shape[1] == featurizer.bond_fdim
+    assert molgraph.edge_index.shape == (2, len(molgraph.E))
