@@ -14,13 +14,13 @@
 [![Downloads](https://static.pepy.tech/badge/chemprop)](https://pepy.tech/project/chemprop)
 [![Downloads](https://static.pepy.tech/badge/chemprop/month)](https://pepy.tech/project/chemprop)
 [![Downloads](https://static.pepy.tech/badge/chemprop/week)](https://pepy.tech/project/chemprop)
-[![Fuzzing](https://github.com/amirlivneh/chemprop/actions/workflows/fuzz.yml/badge.svg)](https://amirlivneh.github.io/chemprop/fuzzing/)
+[![Fuzzing](https://github.com/amirlivneh/chemprop-fuzz/actions/workflows/fuzz.yml/badge.svg)](https://amirlivneh.github.io/chemprop-fuzz/)
 
 Chemprop is a repository containing message passing neural networks for molecular property prediction.
 
 Documentation can be found [here](https://chemprop.readthedocs.io/en/main/).
 
-Chemprop is continuously fuzzed in CI. The [fuzzing coverage dashboard](https://amirlivneh.github.io/chemprop/fuzzing/) shows how coverage grows over time; see [`fuzz/`](fuzz/README.md) for the harnesses.
+Chemprop is fuzzed daily from [chemprop-fuzz](https://github.com/amirlivneh/chemprop-fuzz). The [fuzzing coverage dashboard](https://amirlivneh.github.io/chemprop-fuzz/) shows how coverage grows over time.
 
 There are tutorial notebooks in the [`examples/`](https://github.com/chemprop/chemprop/tree/main/examples) directory.
 

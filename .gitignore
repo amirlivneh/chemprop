@@ -179,7 +179,3 @@ config.toml
 
 !tests/data/*
 
-# fuzzing (see fuzz/README.md)
-fuzz-corpus/
-fuzz-out/
-crash-*
