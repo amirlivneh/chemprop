@@ -182,3 +182,4 @@ config.toml
 # fuzzing (see fuzz/README.md)
 fuzz-corpus/
 fuzz-out/
+crash-*
