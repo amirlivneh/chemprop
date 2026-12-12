@@ -49,7 +49,8 @@ def _signature(exc: BaseException) -> str:
     frames = traceback.extract_tb(exc.__traceback__)
     ours = [f for f in frames if "chemprop" in f.filename or "harnesses" in f.filename]
     f = (ours or frames)[-1]
-    rel = f.filename.split("chemprop/", 1)[-1]
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    rel = os.path.relpath(f.filename, root) if f.filename.startswith(root) else f.filename
     return f"{type(exc).__name__} at {rel}:{f.lineno}"
 
 
