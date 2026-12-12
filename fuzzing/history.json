@@ -1,0 +1,92 @@
+[
+ {
+  "time": "2026-12-12T20:02:00+00:00",
+  "commit": "d55f9deaa9a8d858d8d2d5c6aa185f22a16420e6",
+  "run_url": "https://github.com/amirlivneh/chemprop/actions/runs/49018875040",
+  "coverage_report": "coverage/index.html",
+  "overall": {
+   "lines_covered": 1896,
+   "lines_total": 4225,
+   "line_pct": 44.876
+  },
+  "targets": {
+   "data_pipeline": {
+    "seconds": 300,
+    "wall_seconds": 323.9,
+    "exit_code": 0,
+    "execs": 262516,
+    "edges": 167,
+    "features": 424,
+    "corpus_files_before": 0,
+    "corpus_files": 38,
+    "corpus_bytes": 1162,
+    "lines_covered": 1716,
+    "lines_total": 4225,
+    "line_pct": 40.615,
+    "findings": []
+   },
+   "metrics": {
+    "seconds": 300,
+    "wall_seconds": 321.3,
+    "exit_code": 0,
+    "execs": 157545,
+    "edges": 21,
+    "features": 21,
+    "corpus_files_before": 0,
+    "corpus_files": 1,
+    "corpus_bytes": 1,
+    "lines_covered": 1562,
+    "lines_total": 4225,
+    "line_pct": 36.97,
+    "findings": []
+   },
+   "mol_featurizers": {
+    "seconds": 300,
+    "wall_seconds": 329.0,
+    "exit_code": 0,
+    "execs": 16464019,
+    "edges": 12,
+    "features": 12,
+    "corpus_files_before": 0,
+    "corpus_files": 2,
+    "corpus_bytes": 8,
+    "lines_covered": 1549,
+    "lines_total": 4225,
+    "line_pct": 36.663,
+    "findings": []
+   },
+   "molgraph": {
+    "seconds": 300,
+    "wall_seconds": 183.8,
+    "exit_code": 70,
+    "execs": 375326,
+    "edges": 46,
+    "features": 232,
+    "corpus_files_before": 0,
+    "corpus_files": 40,
+    "corpus_bytes": 1339,
+    "lines_covered": 1628,
+    "lines_total": 4225,
+    "line_pct": 38.533,
+    "findings": [
+     "timeout-aedd0ec7f982b51826deb13987f4a88994d7dd15"
+    ]
+   },
+   "reaction": {
+    "seconds": 300,
+    "wall_seconds": 328.8,
+    "exit_code": 0,
+    "execs": 2258644,
+    "edges": 123,
+    "features": 658,
+    "corpus_files_before": 0,
+    "corpus_files": 90,
+    "corpus_bytes": 4246,
+    "lines_covered": 1683,
+    "lines_total": 4225,
+    "line_pct": 39.834,
+    "findings": []
+   }
+  }
+ }
+]
