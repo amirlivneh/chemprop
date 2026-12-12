@@ -122,13 +122,13 @@ def make_split_indices(
             # Use to constrain data with the same smiles go in the same split.
             case SplitType.RANDOM_WITH_REPEATED_SMILES:
                 # get two arrays: one of all the smiles strings, one of just the unique
-                all_smiles = np.array([Chem.MolToSmiles(mol) for mol in mols])
+                all_smiles = [Chem.MolToSmiles(mol) for mol in mols]
                 unique_smiles = np.unique(all_smiles)
 
-                # save a mapping of smiles -> all the indices that it appeared at
+                # save a mapping of smiles -> all the indices that it appeared at (single pass)
                 smiles_indices = {}
-                for smiles in unique_smiles:
-                    smiles_indices[smiles] = np.where(all_smiles == smiles)[0].tolist()
+                for i, smiles in enumerate(all_smiles):
+                    smiles_indices.setdefault(smiles, []).append(i)
 
                 # randomly split the unique smiles
                 result = split_fun(
@@ -137,9 +137,9 @@ def make_split_indices(
                 train_idxs, val_idxs, test_idxs = _unpack_astartes_result(result, include_val)
 
                 # convert these to the 'actual' indices from the original list using the dict we made
-                train = sum((smiles_indices[unique_smiles[i]] for i in train_idxs), [])
-                val = sum((smiles_indices[unique_smiles[j]] for j in val_idxs), [])
-                test = sum((smiles_indices[unique_smiles[k]] for k in test_idxs), [])
+                train = [idx for i in train_idxs for idx in smiles_indices[unique_smiles[i]]]
+                val = [idx for j in val_idxs for idx in smiles_indices[unique_smiles[j]]]
+                test = [idx for k in test_idxs for idx in smiles_indices[unique_smiles[k]]]
 
             case SplitType.RANDOM:
                 result = split_fun(np.arange(n_datapoints), sampler="random", **astartes_kwargs)

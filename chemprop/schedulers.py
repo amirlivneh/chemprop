@@ -52,6 +52,15 @@ def build_NoamLike_LRSched(
     .. [1] Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A.N., Kaiser, Ł. and Polosukhin, I. "Attention is all you need." Advances in neural information processing systems, 2017, 30. https://arxiv.org/abs/1706.03762
     """
 
+    if init_lr <= 0:
+        raise ValueError(f"'init_lr' must be positive! got: {init_lr}")
+    if max_lr <= 0 or final_lr <= 0:
+        raise ValueError(
+            "'max_lr' and 'final_lr' must be positive (an exponential decay can never reach 0, so "
+            f"final_lr=0 would set the learning rate to 0 right after warmup)! got: max_lr={max_lr}, "
+            f"final_lr={final_lr}"
+        )
+
     def lr_lambda(step: int):
         if step < warmup_steps:
             warmup_factor = (max_lr - init_lr) / warmup_steps

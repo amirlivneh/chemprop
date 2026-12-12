@@ -363,6 +363,9 @@ class MoleculeDataset(_MolGraphDatasetMixin, MolGraphDataset):
         self.__V_fs = self._V_fs
         self.__E_fs = self._E_fs
         self.__V_ds = self._V_ds
+        # the MolGraph cache holds featurized copies of V_fs/E_fs, so it must be rebuilt
+        if hasattr(self, "mg_cache"):
+            self._init_cache()
 
 
 @dataclass

@@ -333,6 +333,9 @@ class BinaryMCCLoss(ChempropMetric):
             if weights is None
             else weights
         )
+        if targets.ndim == 2 and weights.ndim == 1:
+            # per-sample weights of shape `b` must broadcast over tasks, not over the task dimension
+            weights = weights.unsqueeze(1)
 
         if not (0 <= preds.min() and preds.max() <= 1):  # assume logits
             preds = preds.sigmoid()
@@ -381,6 +384,8 @@ class MulticlassMCCLoss(ChempropMetric):
     .. [mccSklearn] https://scikit-learn.org/stable/modules/generated/sklearn.metrics.matthews_corrcoef.html
     """
 
+    _soft_predictions = True
+
     def __init__(self, task_weights: ArrayLike = 1.0):
         """
         Parameters
@@ -424,12 +429,18 @@ class MulticlassMCCLoss(ChempropMetric):
         device = preds.device
         C = preds.shape[2]
         bin_targets = torch.eye(C, device=device)[targets]
-        bin_preds = torch.eye(C, device=device)[preds.argmax(-1)]
+        # The loss uses the soft class probabilities so that it is differentiable (one-hot argmax
+        # predictions have zero gradient); the metric uses the hard (argmax) predictions.
+        P = preds if self._soft_predictions else torch.eye(C, device=device)[preds.argmax(-1)]
         masked_data_weights = weights.unsqueeze(2) * mask.unsqueeze(2)
-        p = (bin_preds * masked_data_weights).sum(0, keepdims=True)
+        p = (P * masked_data_weights).sum(0, keepdims=True)
         t = (bin_targets * masked_data_weights).sum(0, keepdims=True)
-        c = (bin_preds * bin_targets * masked_data_weights).sum(2).sum(0, keepdims=True)
-        s = (preds * masked_data_weights).sum(2).sum(0, keepdims=True)
+        c = (P * bin_targets * masked_data_weights).sum(2).sum(0, keepdims=True)
+        # `s` is the total (weighted) number of samples. Compute it from the same tensor as `p` so
+        # that it equals sum(p); otherwise rounding error can make the covariance terms below
+        # slightly negative or non-zero for degenerate (single-class) inputs, yielding NaN or
+        # arbitrary MCC values.
+        s = (P * masked_data_weights).sum(2).sum(0, keepdims=True)
 
         return p, t, c, s
 
@@ -437,7 +448,9 @@ class MulticlassMCCLoss(ChempropMetric):
         p = dim_zero_cat(self.p).sum(0)
         t = dim_zero_cat(self.t).sum(0)
         c = dim_zero_cat(self.c).sum(0)
-        s = dim_zero_cat(self.s).sum(0)
+        # total (weighted) number of samples; deriving it from `p` keeps `s**2 - p.p` exactly zero
+        # when all predictions fall in one class
+        s = p.sum(-1)
         s2 = s.square()
 
         # the `einsum` calls amount to calculating the batched dot product
@@ -446,7 +459,9 @@ class MulticlassMCCLoss(ChempropMetric):
         cov_ytyt = s2 - torch.einsum("ij,ij->i", t, t)
 
         x = cov_ypyp * cov_ytyt
-        MCC = torch.where(x == 0, torch.tensor(0.0), cov_ytyp / x.sqrt())
+        MCC = torch.where(
+            x > 0, cov_ytyp / x.clamp(min=torch.finfo(x.dtype).tiny).sqrt(), torch.zeros_like(x)
+        )
         MCC = MCC * self.task_weights
 
         return 1 - MCC.mean()
@@ -455,6 +470,7 @@ class MulticlassMCCLoss(ChempropMetric):
 @MetricRegistry.register("multiclass-mcc")
 class MulticlassMCCMetric(MulticlassMCCLoss):
     higher_is_better = True
+    _soft_predictions = False
 
     def compute(self):
         return 1 - super().compute()

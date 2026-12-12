@@ -13,6 +13,7 @@ from chemprop.nn.metrics import (
     DirichletLoss,
     EvidentialLoss,
     MulticlassMCCLoss,
+    MulticlassMCCMetric,
     MVELoss,
     NLogProbEnrichment,
     PointQuantileLoss,
@@ -396,11 +397,42 @@ def test_MulticlassMCC(
     preds, targets, mask, weights, task_weights, lt_mask, gt_mask, expected_loss
 ):
     """
-    Test on the MulticlassMCC loss function for classification.
+    Test on the MulticlassMCC metric (hard predictions) and loss (soft predictions) for
+    classification.
     """
-    multiclass_mcc_loss = MulticlassMCCLoss(task_weights)
-    loss = multiclass_mcc_loss(preds, targets, mask, weights, lt_mask, gt_mask)
-    torch.testing.assert_close(loss, expected_loss)
+    multiclass_mcc_metric = MulticlassMCCMetric(task_weights)
+    metric = multiclass_mcc_metric(preds, targets, mask, weights, lt_mask, gt_mask)
+    torch.testing.assert_close(1 - metric, expected_loss)
+
+    # the loss uses the soft probabilities, so it must be differentiable
+    logits = preds.log().requires_grad_()
+    loss = MulticlassMCCLoss(task_weights)(logits, targets, mask, weights, lt_mask, gt_mask)
+    loss.backward()
+    assert logits.grad.abs().max() > 1e-4
+
+
+def test_MulticlassMCC_single_class_predictions():
+    """All predictions in a single class: MCC is 0 (as in scikit-learn), never NaN."""
+    preds = torch.tensor([[[0.0, 2.0, 0.0]], [[0.0, 0.0, 0.0]]]).softmax(-1)
+    targets = torch.tensor([[0], [0]])
+    mask = torch.ones([2, 1], dtype=torch.bool)
+    weights = torch.full([2], 0.5)
+    metric = MulticlassMCCMetric()(preds, targets, mask, weights)
+    torch.testing.assert_close(metric, torch.tensor(0.0))
+
+    preds = torch.tensor([[[1.0, -1.0]], [[-1.0, -1.0]]]).softmax(-1)
+    mask = torch.tensor([[True], [False]])
+    metric = MulticlassMCCMetric()(preds, targets, mask, weights)
+    torch.testing.assert_close(metric, torch.tensor(0.0))
+
+
+def test_BinaryMCC_per_sample_weights_broadcast_over_tasks():
+    preds = torch.tensor([[0.9, 0.1, 0.8], [0.2, 0.7, 0.6], [0.95, 0.3, 0.1]])
+    targets = torch.tensor([[1.0, 0, 1], [0, 1, 1], [1, 0, 0]])
+    weights = torch.tensor([1.0, 2.0, 3.0])
+    loss_1d = BinaryMCCLoss()(preds, targets, weights=weights)
+    loss_2d = BinaryMCCLoss()(preds, targets, weights=weights.view(-1, 1))
+    torch.testing.assert_close(loss_1d, loss_2d)
 
 
 @pytest.mark.parametrize(

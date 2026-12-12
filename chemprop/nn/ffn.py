@@ -117,10 +117,15 @@ class ConstrainerFFN(nn.Module, HasHParams, HyperparametersMixin):
         """
 
         k = self.ffn(fp)
-        expk = k.exp()
 
         n_mols = constraints.shape[0]
         index_torch = batch.unsqueeze(1).repeat(1, k.shape[1])
+        # subtract the per-molecule maximum before exponentiating (numerically stable softmax)
+        per_mol_max_k = torch.full(
+            (n_mols, k.shape[1]), float("-inf"), dtype=k.dtype, device=k.device
+        ).scatter_reduce_(0, index_torch, k, reduce="amax", include_self=False)
+        expk = (k - per_mol_max_k[batch]).exp()
+
         per_mol_sum_expk = torch.zeros(
             n_mols, expk.shape[1], dtype=expk.dtype, device=expk.device
         ).scatter_reduce_(0, index_torch, expk, reduce="sum", include_self=False)

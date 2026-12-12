@@ -70,7 +70,7 @@ class MultiHotBondFeaturizer(VectorFeaturizer[Bond]):
         i = 1
         bond_type = b.GetBondType()
         bt_bit, size = self.one_hot_index(bond_type, self.bond_types)
-        if bt_bit != size:
+        if bt_bit != size - 1:  # unknown bond types have no bond-type bit
             x[i + bt_bit] = 1
         i += size - 1
 

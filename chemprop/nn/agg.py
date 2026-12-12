@@ -127,7 +127,12 @@ class AttentiveAggregation(Aggregation):
 
     def forward(self, H: Tensor, batch: Tensor) -> Tensor:
         dim_size = batch.max().int() + 1
-        attention_logits = self.W(H).exp()
+        logits = self.W(H)
+        # subtract the per-graph maximum before exponentiating (numerically stable softmax)
+        logits_max = torch.full(
+            (dim_size, 1), float("-inf"), dtype=H.dtype, device=H.device
+        ).scatter_reduce_(self.dim, batch.unsqueeze(1), logits, reduce="amax", include_self=False)
+        attention_logits = (logits - logits_max[batch]).exp()
         Z = torch.zeros(dim_size, 1, dtype=H.dtype, device=H.device).scatter_reduce_(
             self.dim, batch.unsqueeze(1), attention_logits, reduce="sum", include_self=False
         )
