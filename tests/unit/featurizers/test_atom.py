@@ -139,3 +139,44 @@ def test_x_orig(a, x_v_orig):
     x_v_calc = f(a)
 
     np.testing.assert_array_almost_equal(x_v_calc, x_v_orig)
+
+
+@pytest.mark.parametrize(
+    "smi_a,smi_b",
+    [
+        ("CNCC[C@@H](Oc1ccccc1C)c2ccccc2", "c1ccc(O[C@H](CCNC)c2ccccc2)c(C)c1"),
+        ("C[C@H](N)C(=O)O", "OC(=O)[C@H](C)N"),
+        ("F[C@](Cl)(Br)I", "I[C@@](Cl)(Br)F"),
+    ],
+)
+def test_chirality_independent_of_atom_order(smi_a, smi_b):
+    from rdkit import Chem
+
+    mol_a, mol_b = Chem.MolFromSmiles(smi_a), Chem.MolFromSmiles(smi_b)
+    assert Chem.MolToSmiles(mol_a) == Chem.MolToSmiles(mol_b)
+
+    featurizer = MultiHotAtomFeaturizer.v2(canonical_chirality=True)
+    feats_a = sorted(tuple(featurizer(a)) for a in mol_a.GetAtoms())
+    feats_b = sorted(tuple(featurizer(a)) for a in mol_b.GetAtoms())
+    assert feats_a == feats_b
+
+
+def test_enantiomers_still_differ():
+    from rdkit import Chem
+
+    featurizer = MultiHotAtomFeaturizer.v2(canonical_chirality=True)
+    r, s = Chem.MolFromSmiles("C[C@H](N)C(=O)O"), Chem.MolFromSmiles("C[C@@H](N)C(=O)O")
+    assert sorted(tuple(featurizer(a)) for a in r.GetAtoms()) != sorted(
+        tuple(featurizer(a)) for a in s.GetAtoms()
+    )
+
+
+def test_canonical_chirality_off_by_default():
+    from rdkit import Chem
+
+    mol = Chem.MolFromSmiles("CNCC[C@@H](Oc1ccccc1C)c2ccccc2")
+    default, legacy = MultiHotAtomFeaturizer.v2(), MultiHotAtomFeaturizer.v2(
+        canonical_chirality=False
+    )
+    for a in mol.GetAtoms():
+        np.testing.assert_array_equal(default(a), legacy(a))
