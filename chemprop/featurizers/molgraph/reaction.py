@@ -144,7 +144,6 @@ class CondensedGraphOfReactionFeaturizer(_MolGraphFeaturizerMixin, GraphFeaturiz
         edge_index = np.array(edge_index, int)
 
         if n_atoms_tot == 0:
-            # match SimpleMoleculeMolGraphFeaturizer: an empty graph gets one all-zero atom row
             V = np.zeros((1, self.atom_fdim), dtype=V.dtype)
 
         return MolGraph(V, E, edge_index, rev_edge_index)
@@ -158,7 +157,6 @@ class CondensedGraphOfReactionFeaturizer(_MolGraphFeaturizerMixin, GraphFeaturiz
         reac_idxs: Iterable[int],
     ) -> np.ndarray:
         """Calculate the node feature matrix for the reaction"""
-        # reshape with the featurizer's length so that a side with no atoms gives a (0, d) array
         d = len(self.atom_featurizer)
         X_v_r1 = np.array([self.atom_featurizer(a) for a in rct.GetAtoms()]).reshape(-1, d)
         X_v_p2 = np.array([self.atom_featurizer(pdt.GetAtomWithIdx(i)) for i in pdt_idxs])
