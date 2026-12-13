@@ -494,25 +494,23 @@ class MultilabelConformalCalibrator(BinaryClassificationCalibrator):
                 f"the number of tasks should be larger than 1! got: {targets.shape[1]}."
             )
 
-        has_zeros = torch.any(targets == 0, dim=1)
-        index_zeros = targets[has_zeros] == 0
+        observed_zeros = (targets == 0) & mask
+        has_zeros = torch.any(observed_zeros, dim=1)
+        index_zeros = observed_zeros[has_zeros]
         scores_in = self.nonconformity_scores(uncs[has_zeros])
         masked_scores_in = scores_in * index_zeros.float() + torch.where(
             index_zeros, torch.zeros_like(scores_in), torch.tensor(float("inf"))
         )
-        calibration_scores_in = torch.min(
-            masked_scores_in.masked_fill(~mask, float("inf")), dim=1
-        ).values
+        calibration_scores_in = torch.min(masked_scores_in, dim=1).values
 
-        has_ones = torch.any(targets == 1, dim=1)
-        index_ones = targets[has_ones] == 1
+        observed_ones = (targets == 1) & mask
+        has_ones = torch.any(observed_ones, dim=1)
+        index_ones = observed_ones[has_ones]
         scores_out = self.nonconformity_scores(uncs[has_ones])
         masked_scores_out = scores_out * index_ones.float() + torch.where(
             index_ones, torch.zeros_like(scores_out), torch.tensor(float("-inf"))
         )
-        calibration_scores_out = torch.max(
-            masked_scores_out.masked_fill(~mask, float("-inf")), dim=1
-        ).values
+        calibration_scores_out = torch.max(masked_scores_out, dim=1).values
 
         self.tout = torch.quantile(
             calibration_scores_out, 1 - self.alpha / 2, interpolation="higher"

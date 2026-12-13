@@ -286,7 +286,7 @@ class MultilabelConformalEvaluator(BinaryClassificationEvaluator):
     """
 
     def evaluate(self, uncs: Tensor, targets: Tensor, mask: Tensor) -> Tensor:
-        in_set, out_set = torch.chunk(uncs, 2, 1)
+        in_set, out_set = uncs[..., 0], uncs[..., 1]
         covered_mask = torch.logical_and(in_set <= targets, targets <= out_set)
         return (covered_mask & mask).sum(0) / mask.sum(0)
 
