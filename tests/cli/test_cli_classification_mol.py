@@ -127,6 +127,8 @@ def test_predict_conformal_multilabel(monkeypatch, data_path, model_path):
         "classification",
         "--calibration-method",
         "conformal-multilabel",
+        "--evaluation-methods",
+        "conformal-coverage-classification",
     ]
 
     with monkeypatch.context() as m:
