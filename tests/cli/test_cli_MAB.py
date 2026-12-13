@@ -185,6 +185,57 @@ def test_train_regression_quick(monkeypatch, regression_data_path):
         main()
 
 
+@pytest.mark.parametrize(
+    "metrics,tracking_metric,expected",
+    [
+        ([], "val_loss-bond", "bond_val_loss="),
+        (["rmse"], "rmse-atom", "atom_val_rmse="),
+        (["bounded-mse"], "bounded-mse-mol", "mol_val_bounded-mse="),
+    ],
+)
+def test_train_tracking_metric_suffix(
+    monkeypatch, regression_data_path, tmp_path, metrics, tracking_metric, expected
+):
+    input_path, smiles, mol_targets, atom_targets, bond_targets, weight = regression_data_path
+
+    args = [
+        "chemprop",
+        "train",
+        "-i",
+        input_path,
+        "--smiles-columns",
+        smiles,
+        "--mol-target-columns",
+        *mol_targets,
+        "--atom-target-columns",
+        *atom_targets,
+        "--bond-target-columns",
+        *bond_targets,
+        "--epochs",
+        "3",
+        "--keep-h",
+        "--reorder-atoms",
+        "--split-sizes",
+        "0.4",
+        "0.3",
+        "0.3",
+        "--save-dir",
+        str(tmp_path),
+        "--tracking-metric",
+        tracking_metric,
+    ]
+    if metrics:
+        args += ["--metrics", *metrics]
+
+    with monkeypatch.context() as m:
+        m.setattr("sys.argv", args)
+        main()
+
+    checkpoints = list((tmp_path / "model_0" / "checkpoints").glob("best-*.ckpt"))
+    assert len(checkpoints) == 1
+    assert expected in checkpoints[0].name
+
+
 def test_train_evidential_v_kl(monkeypatch, regression_data_path, tmp_path):
     input_path, smiles, mol_targets, atom_targets, bond_targets, weight = regression_data_path
 
