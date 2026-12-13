@@ -308,6 +308,18 @@ def test_MultilabelConformalCalibrator_rows_without_both_labels():
     torch.testing.assert_close(calibrator.tout, torch.tensor(-0.6))
 
 
+def test_MultilabelConformalCalibrator_partially_labeled_rows():
+    cal_uncs = torch.tensor([[0.2, 0.9], [0.8, 0.5], [0.7, 0.6]])
+    cal_targets = torch.tensor([[0, 1], [1, 0], [1, 1]])
+    cal_mask = torch.tensor([[True, True], [True, False], [True, True]])
+
+    calibrator = MultilabelConformalCalibrator(alpha=0.1)
+    calibrator.fit(cal_uncs, cal_targets, cal_mask)
+
+    torch.testing.assert_close(calibrator.tin, torch.tensor(-0.2))
+    torch.testing.assert_close(calibrator.tout, torch.tensor(-0.6))
+
+
 @pytest.mark.parametrize(
     "cal_preds,cal_uncs,cal_targets,cal_mask,test_uncs,cal_test_uncs",
     [
