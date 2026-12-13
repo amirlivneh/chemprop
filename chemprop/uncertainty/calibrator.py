@@ -501,7 +501,7 @@ class MultilabelConformalCalibrator(BinaryClassificationCalibrator):
             index_zeros, torch.zeros_like(scores_in), torch.tensor(float("inf"))
         )
         calibration_scores_in = torch.min(
-            masked_scores_in.masked_fill(~mask, float("inf")), dim=1
+            masked_scores_in.masked_fill(~mask[has_zeros], float("inf")), dim=1
         ).values
 
         has_ones = torch.any(targets == 1, dim=1)
@@ -511,7 +511,7 @@ class MultilabelConformalCalibrator(BinaryClassificationCalibrator):
             index_ones, torch.zeros_like(scores_out), torch.tensor(float("-inf"))
         )
         calibration_scores_out = torch.max(
-            masked_scores_out.masked_fill(~mask, float("-inf")), dim=1
+            masked_scores_out.masked_fill(~mask[has_ones], float("-inf")), dim=1
         ).values
 
         self.tout = torch.quantile(

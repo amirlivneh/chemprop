@@ -457,8 +457,9 @@ def make_prediction_for_models(
             else:
                 uncertainty_calibrator.fit(cal_uncs, cal_targets, cal_mask)
             test_uncs = uncertainty_calibrator.apply(test_uncs)
-            for i in range(test_individual_uncs.shape[0]):
-                test_individual_uncs[i] = uncertainty_calibrator.apply(test_individual_uncs[i])
+            test_individual_uncs = torch.stack(
+                [uncertainty_calibrator.apply(uncs) for uncs in test_individual_uncs]
+            )
 
     if args.evaluation_methods is not None:
         uncertainty_evaluators = [

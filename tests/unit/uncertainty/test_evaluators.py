@@ -165,7 +165,7 @@ def test_MulticlassConformalEvaluator(uncs, targets, mask, coverage):
     "uncs,targets,mask,coverage",
     [
         (
-            torch.tensor([[0, 0, 0, 0], [0, 1, 1, 1], [0, 0, 0, 0]]),
+            torch.tensor([[[0, 0], [0, 0]], [[0, 1], [1, 1]], [[0, 0], [0, 0]]]),
             torch.tensor([[0, 0], [1, 0], [1, 1]]),
             torch.ones([3, 2], dtype=torch.bool),
             torch.tensor([0.66666, 0.33333]),
