@@ -453,7 +453,9 @@ class MulticlassMCCLoss(ChempropMetric):
         cov_ytyt = s2 - torch.einsum("ij,ij->i", t, t)
 
         x = cov_ypyp * cov_ytyt
-        MCC = torch.where(x == 0, torch.tensor(0.0), cov_ytyp / x.sqrt())
+        undefined = x == 0
+        x = torch.where(undefined, torch.ones_like(x), x)
+        MCC = torch.where(undefined, torch.zeros_like(x), cov_ytyp / x.sqrt())
         MCC = MCC * self.task_weights
 
         return 1 - MCC.mean()

@@ -446,6 +446,29 @@ def test_MulticlassMCC_takes_logits_in_unit_interval(logits):
 
 
 @pytest.mark.parametrize(
+    "logits,targets",
+    [
+        (
+            torch.tensor([[[5.0, 0.1, 0.2]], [[4.0, 0.8, 0.3]], [[3.0, 0.3, 0.7]]]),
+            torch.tensor([[0], [1], [2]]),
+        ),
+        (
+            torch.tensor([[[0.9, 0.1, 0.2]], [[0.1, 0.8, 0.3]], [[0.2, 0.3, 0.7]]]),
+            torch.tensor([[1], [1], [1]]),
+        ),
+    ],
+)
+def test_MulticlassMCC_gradient_is_finite_when_mcc_is_undefined(logits, targets):
+    logits = logits.clone().requires_grad_()
+
+    loss = MulticlassMCCLoss()(logits, targets)
+    loss.backward()
+
+    torch.testing.assert_close(loss, torch.tensor(1.0))
+    assert torch.isfinite(logits.grad).all()
+
+
+@pytest.mark.parametrize(
     "preds,targets,mask,weights,task_weights,lt_mask,gt_mask,threshold,expected_loss",
     [
         (

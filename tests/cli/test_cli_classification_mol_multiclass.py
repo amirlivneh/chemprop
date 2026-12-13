@@ -2,6 +2,7 @@
 """
 
 import pytest
+import torch
 
 from chemprop.cli.main import main
 from chemprop.models.model import MPNN
@@ -244,3 +245,29 @@ def test_train_outputs(monkeypatch, data_path, tmp_path):
 
     model = MPNN.load_from_checkpoint(checkpoint_path)
     assert model is not None
+
+
+def test_train_multiclass_mcc_loss(monkeypatch, data_path, tmp_path):
+    args = [
+        "chemprop",
+        "train",
+        "-i",
+        data_path,
+        "--epochs",
+        "3",
+        "--num-workers",
+        "0",
+        "--save-dir",
+        str(tmp_path),
+        "--task-type",
+        "multiclass",
+        "--loss-function",
+        "multiclass-mcc",
+    ]
+
+    with monkeypatch.context() as m:
+        m.setattr("sys.argv", args)
+        main()
+
+    model = MPNN.load_from_checkpoint(tmp_path / "model_0" / "checkpoints" / "last.ckpt")
+    assert all(torch.isfinite(p).all() for p in model.parameters())
