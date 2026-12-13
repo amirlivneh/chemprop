@@ -635,6 +635,18 @@ def _process_ffn_hidden_dims(args: Namespace, hidden_dim_key: str, n_layers_key:
             )
 
 
+def split_tracking_metric(tracking_metric: str) -> tuple[str, str | None]:
+    """Split a tracking metric into the metric name and its '-mol', '-atom' or '-bond' suffix.
+
+    Returns ``(metric, None)`` when there is no suffix, so hyphenated metric names such as
+    'binary-mcc' are kept whole.
+    """
+    metric, _, kind = tracking_metric.rpartition("-")
+    if kind in ("mol", "atom", "bond"):
+        return metric, kind
+    return tracking_metric, None
+
+
 def validate_train_args(args):
     if args.config_path is None and not args.data_path:
         raise ArgumentError(argument=None, message="Data path must be provided for training.")
@@ -800,7 +812,7 @@ def validate_train_args(args):
     valid_tracking_metrics = (
         args.metrics or [PredictorRegistry[args.task_type]._T_default_metric.alias]
     ) + ["val_loss"]
-    if args.tracking_metric.split("-")[0] not in valid_tracking_metrics:
+    if split_tracking_metric(args.tracking_metric)[0] not in valid_tracking_metrics:
         raise ArgumentError(
             argument=None,
             message=f"Tracking metric must be one of {','.join(valid_tracking_metrics)}. "
@@ -1906,8 +1918,8 @@ def train_model(
                 T_tracking_metric = next(c.__class__ for c in model.criterions if c is not None)
                 tracking_metric = args.tracking_metric
             else:
-                metric, *kind = args.tracking_metric.split("-")
-                if len(kind) == 0:
+                metric, kind = split_tracking_metric(args.tracking_metric)
+                if kind is None:
                     colss = [
                         args.mol_target_columns,
                         args.atom_target_columns,
@@ -1924,7 +1936,7 @@ def train_model(
                         if cols is not None
                     )
                 else:
-                    kind = kind[0]
+                    idx = ["mol", "atom", "bond"].index(kind)
 
                 if metric == "val_loss":
                     T_tracking_metric = model.criterions[idx].__class__
