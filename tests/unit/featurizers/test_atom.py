@@ -7,6 +7,7 @@ from rdkit import Chem
 from rdkit.Chem.rdchem import HybridizationType
 
 from chemprop.featurizers import MultiHotAtomFeaturizer
+from chemprop.featurizers.atom import RIGRAtomFeaturizer
 
 SMI = "Cn1nc(CC(=O)Nc2ccc3oc4ccccc4c3c2)c2ccccc2c1=O"
 
@@ -106,6 +107,47 @@ def test_atomic_num_bit(atom, x, atomic_num):
             assert x[n - 1] == 1
         else:
             assert x[len(atomic_num)] == 1
+
+
+def check_blocks(x, feats_and_choices):
+    i = 0
+    for feat, choices in feats_and_choices:
+        expected = np.zeros(len(choices) + 1)
+        expected[choices.index(feat) if feat in choices else len(choices)] = 1
+        np.testing.assert_array_equal(x[i : i + len(expected)], expected)
+        i += len(expected)
+
+
+@pytest.mark.parametrize("smi", ["C", "CO", "F[C@](Cl)(Br)I", "F[C@@](Cl)(Br)I"])
+@pytest.mark.parametrize(
+    "choices", [[0, 1, 2, 3, 4], [1, 2, 3, 4], [0, 4], [4, 2, 0, 1], [4], [1, 2]]
+)
+def test_custom_choices(smi, choices):
+    atomic_nums = [6, 8, 9, 17, 35, 53]
+    sp3 = [HybridizationType.SP3]
+    multi_hot = MultiHotAtomFeaturizer(atomic_nums, choices, [0], choices, choices, sp3)
+    rigr = RIGRAtomFeaturizer(atomic_nums, choices, choices)
+    for a in Chem.MolFromSmiles(smi).GetAtoms():
+        n, d, h = a.GetAtomicNum(), a.GetTotalDegree(), a.GetTotalNumHs()
+        check_blocks(
+            multi_hot(a),
+            [
+                (n, atomic_nums),
+                (d, choices),
+                (a.GetFormalCharge(), [0]),
+                (int(a.GetChiralTag()), choices),
+                (h, choices),
+                (a.GetHybridization(), sp3),
+            ],
+        )
+        check_blocks(rigr(a), [(n, atomic_nums), (d, choices), (h, choices)])
+
+
+def test_duplicate_choices():
+    with pytest.raises(ValueError):
+        MultiHotAtomFeaturizer([6], [0, 0, 1], [0], [0], [0], [HybridizationType.SP3])
+    with pytest.raises(ValueError):
+        RIGRAtomFeaturizer(num_Hs=[0, 0, 1])
 
 
 def test_aromatic_bit(x, aromatic):

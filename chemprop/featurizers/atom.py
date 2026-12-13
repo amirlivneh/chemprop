@@ -8,6 +8,15 @@ from chemprop.featurizers.base import VectorFeaturizer
 from chemprop.utils.utils import EnumMapping
 
 
+def _choice_indices(choices: Sequence) -> dict:
+    """map each choice to its position in ``choices``"""
+    indices = {choice: i for i, choice in enumerate(choices)}
+    if len(indices) != len(choices):
+        raise ValueError(f"feature choices must be unique! got: {list(choices)}")
+
+    return indices
+
+
 class MultiHotAtomFeaturizer(VectorFeaturizer[Atom]):
     """A :class:`MultiHotAtomFeaturizer` uses a multi-hot encoding to featurize atoms.
 
@@ -56,12 +65,12 @@ class MultiHotAtomFeaturizer(VectorFeaturizer[Atom]):
         num_Hs: Sequence[int],
         hybridizations: Sequence[int],
     ):
-        self.atomic_nums = {j: i for i, j in enumerate(atomic_nums)}
-        self.degrees = {i: i for i in degrees}
-        self.formal_charges = {j: i for i, j in enumerate(formal_charges)}
-        self.chiral_tags = {i: i for i in chiral_tags}
-        self.num_Hs = {i: i for i in num_Hs}
-        self.hybridizations = {ht: i for i, ht in enumerate(hybridizations)}
+        self.atomic_nums = _choice_indices(atomic_nums)
+        self.degrees = _choice_indices(degrees)
+        self.formal_charges = _choice_indices(formal_charges)
+        self.chiral_tags = _choice_indices(chiral_tags)
+        self.num_Hs = _choice_indices(num_Hs)
+        self.hybridizations = _choice_indices(hybridizations)
 
         self._subfeats: list[dict] = [
             self.atomic_nums,
@@ -224,9 +233,9 @@ class RIGRAtomFeaturizer(VectorFeaturizer[Atom]):
         degrees: Sequence[int] | None = None,
         num_Hs: Sequence[int] | None = None,
     ):
-        self.atomic_nums = {j: i for i, j in enumerate(atomic_nums or list(range(1, 37)) + [53])}
-        self.degrees = {i: i for i in (degrees or list(range(6)))}
-        self.num_Hs = {i: i for i in (num_Hs or list(range(5)))}
+        self.atomic_nums = _choice_indices(atomic_nums or list(range(1, 37)) + [53])
+        self.degrees = _choice_indices(degrees or list(range(6)))
+        self.num_Hs = _choice_indices(num_Hs or list(range(5)))
 
         self._subfeats: list[dict] = [self.atomic_nums, self.degrees, self.num_Hs]
         subfeat_sizes = [1 + len(self.atomic_nums), 1 + len(self.degrees), 1 + len(self.num_Hs), 1]
