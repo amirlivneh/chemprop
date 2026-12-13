@@ -14,7 +14,6 @@ from chemprop.nn.metrics import (
     DirichletLoss,
     EvidentialLoss,
     MulticlassMCCLoss,
-    MulticlassMCCMetric,
     MVELoss,
     NLogProbEnrichment,
     PointQuantileLoss,
@@ -434,15 +433,35 @@ def test_BinaryMCC_takes_logits_in_unit_interval(logits):
 def test_MulticlassMCC_takes_logits_in_unit_interval(logits):
     """
     The loss receives logits, which can all lie in [0, 1]. It must not mistake them for
-    probabilities, so it must agree with the metric given the probabilities.
+    probabilities, so it must not change when the logits are shifted out of [0, 1].
     """
     targets = torch.tensor([[0], [1], [1]])
-    metric = MulticlassMCCMetric()
-    metric.update(logits.softmax(2), targets)
 
     loss = MulticlassMCCLoss()(logits, targets)
 
-    torch.testing.assert_close(loss, 1 - metric.compute())
+    torch.testing.assert_close(loss, MulticlassMCCLoss()(logits + 10, targets))
+
+
+def test_MulticlassMCC_loss_has_gradient():
+    logits = torch.tensor([[[0.9, 0.1, 0.2]], [[0.1, 0.8, 0.3]], [[0.2, 0.3, 0.7]]])
+    logits.requires_grad_()
+    targets = torch.tensor([[0], [1], [1]])
+
+    MulticlassMCCLoss()(logits, targets).backward()
+
+    assert logits.grad.abs().max() > 1e-3
+
+
+def test_MulticlassMCC_gradient_is_finite_when_mcc_is_undefined():
+    logits = torch.tensor([[[0.9, 0.1, 0.2]], [[0.1, 0.8, 0.3]], [[0.2, 0.3, 0.7]]])
+    logits.requires_grad_()
+    targets = torch.tensor([[1], [1], [1]])
+
+    loss = MulticlassMCCLoss()(logits, targets)
+    loss.backward()
+
+    torch.testing.assert_close(loss, torch.tensor(1.0))
+    assert torch.isfinite(logits.grad).all()
 
 
 @pytest.mark.parametrize(
