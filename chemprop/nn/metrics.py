@@ -431,12 +431,11 @@ class MulticlassMCCLoss(ChempropMetric):
         device = preds.device
         C = preds.shape[2]
         bin_targets = torch.eye(C, device=device)[targets]
-        bin_preds = torch.eye(C, device=device)[preds.argmax(-1)]
         masked_data_weights = weights.unsqueeze(2) * mask.unsqueeze(2)
-        p = (bin_preds * masked_data_weights).sum(0, keepdims=True)
+        p = (preds * masked_data_weights).sum(0, keepdims=True)
         t = (bin_targets * masked_data_weights).sum(0, keepdims=True)
-        c = (bin_preds * bin_targets * masked_data_weights).sum(2).sum(0, keepdims=True)
-        s = (preds * masked_data_weights).sum(2).sum(0, keepdims=True)
+        c = (preds * bin_targets * masked_data_weights).sum(2).sum(0, keepdims=True)
+        s = masked_data_weights.sum(2).sum(0, keepdims=True)
 
         return p, t, c, s
 
@@ -453,7 +452,9 @@ class MulticlassMCCLoss(ChempropMetric):
         cov_ytyt = s2 - torch.einsum("ij,ij->i", t, t)
 
         x = cov_ypyp * cov_ytyt
-        MCC = torch.where(x == 0, torch.tensor(0.0), cov_ytyp / x.sqrt())
+        undefined = x <= 0
+        x = torch.where(undefined, torch.ones_like(x), x)
+        MCC = torch.where(undefined, torch.zeros_like(x), cov_ytyp / x.sqrt())
         MCC = MCC * self.task_weights
 
         return 1 - MCC.mean()
@@ -463,6 +464,10 @@ class MulticlassMCCLoss(ChempropMetric):
 class MulticlassMCCMetric(MulticlassMCCLoss):
     higher_is_better = True
     _preds_are_logits = False
+
+    def _calc_unreduced_loss(self, preds, targets, mask, weights, *args) -> Tensor:
+        bin_preds = torch.eye(preds.shape[2], device=preds.device)[preds.argmax(-1)]
+        return super()._calc_unreduced_loss(bin_preds, targets, mask, weights, *args)
 
     def compute(self):
         return 1 - super().compute()
