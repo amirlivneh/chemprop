@@ -2,7 +2,12 @@ import numpy as np
 import pytest
 import torch
 
-from chemprop.data import MoleculeDatapoint, MoleculeDataset, build_dataloader
+from chemprop.data import (
+    MoleculeDatapoint,
+    MoleculeDataset,
+    MulticomponentDataset,
+    build_dataloader,
+)
 from chemprop.data.collate import BatchMolGraph, collate_batch, collate_mol_atom_bond_batch
 from chemprop.data.datasets import Datum, MolAtomBondDatum
 from chemprop.data.molgraph import MolGraph
@@ -39,6 +44,20 @@ def test_build_dataloader_drop_last(
     for _ in range(2):
         assert [len(batch.Y) for batch in loader] == expected_batch_sizes
         assert len(loader) == len(expected_batch_sizes)
+
+
+def test_build_dataloader_class_balance_multicomponent():
+    labels = [1] * 3 + [0] * 9
+    first = MoleculeDataset(
+        [MoleculeDatapoint.from_smi("C", np.array([label])) for label in labels]
+    )
+    second = MoleculeDataset([MoleculeDatapoint.from_smi("O") for _ in labels])
+    loader = build_dataloader(
+        MulticomponentDataset([first, second]), batch_size=2, class_balance=True, seed=0
+    )
+
+    targets = torch.cat([batch.Y for batch in loader]).flatten().tolist()
+    assert sorted(targets) == [0.0] * 3 + [1.0] * 3
 
 
 @pytest.fixture

@@ -293,3 +293,35 @@ def test_predict_multiprocess(monkeypatch, data_path, model_path):
     with monkeypatch.context() as m:
         m.setattr("sys.argv", args)
         main()
+
+
+def test_predict_calibration(monkeypatch, data_path, model_path, tmp_path):
+    input_path, _, _, _, _, _ = data_path
+
+    args = [
+        "chemprop",
+        "predict",
+        "-i",
+        input_path,
+        "--smiles-columns",
+        "smiles",
+        "solvent",
+        "--model-path",
+        model_path,
+        "--output",
+        str(tmp_path / "preds.csv"),
+        "--uncertainty-method",
+        "dropout",
+        "--cal-path",
+        input_path,
+        "--calibration-method",
+        "zscaling",
+        "--evaluation-methods",
+        "nll-regression",
+    ]
+
+    with monkeypatch.context() as m:
+        m.setattr("sys.argv", args)
+        main()
+
+    assert (tmp_path / "preds.csv").exists()
