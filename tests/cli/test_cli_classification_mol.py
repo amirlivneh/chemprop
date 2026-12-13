@@ -308,3 +308,32 @@ def test_class_balance(monkeypatch, data_path, tmp_path):
     with monkeypatch.context() as m:
         m.setattr("sys.argv", args)
         main()
+
+
+def test_train_tracking_hyphenated_metric(monkeypatch, data_path, tmp_path):
+    args = [
+        "chemprop",
+        "train",
+        "-i",
+        data_path,
+        "--epochs",
+        "3",
+        "--num-workers",
+        "0",
+        "--save-dir",
+        str(tmp_path),
+        "--task-type",
+        "classification",
+        "--metrics",
+        "binary-mcc",
+        "--tracking-metric",
+        "binary-mcc",
+    ]
+
+    with monkeypatch.context() as m:
+        m.setattr("sys.argv", args)
+        main()
+
+    checkpoints = list((tmp_path / "model_0" / "checkpoints").glob("best-*.ckpt"))
+    assert len(checkpoints) == 1
+    assert "val_binary-mcc=" in checkpoints[0].name
