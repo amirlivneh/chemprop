@@ -406,3 +406,120 @@ class TestCondensedGraphOfReactionFeaturizer:
 
         assert np.array_equal(molgraph.edge_index, expect_edge_index)
         assert np.array_equal(molgraph.rev_edge_index, expect_rev_edge_index)
+
+
+def _expected_one_sided(featurizer, mol, present_in):
+    af, bf = featurizer.atom_featurizer, featurizer.bond_featurizer
+    balanced = featurizer.mode in [
+        RxnMode.REAC_PROD_BALANCE,
+        RxnMode.REAC_DIFF_BALANCE,
+        RxnMode.PROD_DIFF_BALANCE,
+    ]
+    k = len(af.atomic_nums) + 1
+
+    present = np.array([af(a) for a in mol.GetAtoms()]).reshape(-1, len(af))
+    absent = present if balanced else np.array([af.num_only(a) for a in mol.GetAtoms()])
+    absent = absent.reshape(-1, len(af))
+    X_r, X_p = (present, absent) if present_in == "reactant" else (absent, present)
+
+    if featurizer.mode in [RxnMode.REAC_PROD, RxnMode.REAC_PROD_BALANCE]:
+        V = np.hstack((X_r, X_p[:, k:]))
+    elif featurizer.mode in [RxnMode.REAC_DIFF, RxnMode.REAC_DIFF_BALANCE]:
+        V = np.hstack((X_r, (X_p - X_r)[:, k:]))
+    else:
+        V = np.hstack((X_p, (X_p - X_r)[:, k:]))
+
+    E, edge_index = [], [[], []]
+    for b in mol.GetBonds():
+        x_present = bf(b)
+        x_absent = x_present if balanced else bf(None)
+        x_r, x_p = (x_present, x_absent) if present_in == "reactant" else (x_absent, x_present)
+        if featurizer.mode in [RxnMode.REAC_PROD, RxnMode.REAC_PROD_BALANCE]:
+            x_e = np.hstack((x_r, x_p))
+        elif featurizer.mode in [RxnMode.REAC_DIFF, RxnMode.REAC_DIFF_BALANCE]:
+            x_e = np.hstack((x_r, x_p - x_r))
+        else:
+            x_e = np.hstack((x_p, x_p - x_r))
+        u, v = b.GetBeginAtomIdx(), b.GetEndAtomIdx()
+        E.extend([x_e, x_e])
+        edge_index[0].extend([u, v])
+        edge_index[1].extend([v, u])
+
+    return V, np.array(E).reshape(-1, featurizer.bond_fdim), np.array(edge_index, int)
+
+
+@pytest.mark.parametrize("mode", AVAILABLE_RXN_MODE_NAMES)
+@pytest.mark.parametrize(
+    "rxn_smi,present_in",
+    [
+        (">>C", "product"),
+        ("C>>", "reactant"),
+        (">>[CH3:1][OH:2]", "product"),
+        ("[CH3:1][OH:2]>>", "reactant"),
+        (">>CC(=O)O", "product"),
+        ("CC(=O)O>>", "reactant"),
+    ],
+)
+def test_one_sided_reaction(mode, rxn_smi, present_in):
+    featurizer = CGRFeaturizer(mode_=mode)
+    rct_smi, _, pdt_smi = rxn_smi.split(">")
+    rct, pdt = make_mol(rct_smi), make_mol(pdt_smi)
+    mol = rct if present_in == "reactant" else pdt
+
+    molgraph = featurizer((rct, pdt))
+    V, E, edge_index = _expected_one_sided(featurizer, mol, present_in)
+
+    assert molgraph.V.shape == (mol.GetNumAtoms(), featurizer.atom_fdim)
+    np.testing.assert_array_equal(molgraph.V, V)
+    assert molgraph.E.shape == (2 * mol.GetNumBonds(), featurizer.bond_fdim)
+    np.testing.assert_array_equal(molgraph.E, E)
+    np.testing.assert_array_equal(molgraph.edge_index, edge_index)
+    np.testing.assert_array_equal(
+        molgraph.rev_edge_index, np.arange(len(E)).reshape(-1, 2)[:, ::-1].ravel()
+    )
+
+
+@pytest.mark.parametrize("mode", AVAILABLE_RXN_MODE_NAMES[1::2])
+@pytest.mark.parametrize("rxn_smi", [">>CC(=O)O", "CC(=O)O>>"])
+def test_one_sided_reaction_balanced_diff_is_zero(mode, rxn_smi):
+    featurizer = CGRFeaturizer(mode_=mode)
+    rct_smi, _, pdt_smi = rxn_smi.split(">")
+    molgraph = featurizer((make_mol(rct_smi), make_mol(pdt_smi)))
+    if featurizer.mode == RxnMode.REAC_PROD_BALANCE:
+        pytest.skip("REAC_PROD_BALANCE has no difference features")
+
+    d_v = len(featurizer.atom_featurizer)
+    d_e = len(featurizer.bond_featurizer)
+    assert np.count_nonzero(molgraph.V[:, d_v:]) == 0
+    assert np.count_nonzero(molgraph.E[:, d_e:]) == 0
+
+
+@pytest.mark.parametrize("mode", AVAILABLE_RXN_MODE_NAMES)
+def test_empty_reaction(mode):
+    featurizer = CGRFeaturizer(mode_=mode)
+
+    molgraph = featurizer((make_mol(""), make_mol("")))
+
+    assert molgraph.V.shape == (1, featurizer.atom_fdim)
+    assert np.count_nonzero(molgraph.V) == 0
+    assert molgraph.E.shape == (0, featurizer.bond_fdim)
+    assert molgraph.edge_index.shape == (2, 0)
+    assert molgraph.rev_edge_index.shape == (0,)
+
+
+@pytest.mark.parametrize("mode", AVAILABLE_RXN_MODE_NAMES)
+def test_empty_reaction_survives_batching(mode):
+    import torch
+
+    from chemprop.data import BatchMolGraph
+    from chemprop.nn import MeanAggregation, SumAggregation
+
+    featurizer = CGRFeaturizer(mode_=mode)
+    normal = featurizer((make_mol("[CH3:1][OH:2]"), make_mol("[CH2:1]=[O:2]")))
+    empty = featurizer((make_mol(""), make_mol("")))
+
+    for mgs, n_graphs in [([normal, empty], 2), ([empty], 1), ([empty, normal], 2)]:
+        bmg = BatchMolGraph(mgs)
+        H = torch.ones(len(bmg.V), 3)
+        for agg in (SumAggregation(), MeanAggregation()):
+            assert agg(H, bmg.batch).shape == (n_graphs, 3)
