@@ -196,8 +196,12 @@ def process_common_args(args: Namespace) -> Namespace:
         "atom_descriptors_path",
         "bond_features_path",
         "bond_descriptors_path",
+        "cal_atom_features_path",
+        "cal_atom_descriptors_path",
+        "cal_bond_features_path",
+        "cal_bond_descriptors_path",
     ]:
-        inds_paths = getattr(args, key)
+        inds_paths = getattr(args, key, None)
 
         if not inds_paths:
             continue

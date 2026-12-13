@@ -392,6 +392,80 @@ def test_predict_quantile_quick(monkeypatch, data_path, quantile_model_path):
         main()
 
 
+def test_predict_calibration_with_features(monkeypatch, data_path, tmp_path):
+    (
+        input_path,
+        descriptors_path,
+        atom_features_path,
+        bond_features_path,
+        atom_descriptors_path,
+    ) = data_path
+    train_args = [
+        "chemprop",
+        "train",
+        "-i",
+        input_path,
+        "--descriptors-path",
+        descriptors_path,
+        "--atom-features-path",
+        atom_features_path,
+        "--bond-features-path",
+        bond_features_path,
+        "--atom-descriptors-path",
+        atom_descriptors_path,
+        "--task-type",
+        "regression-mve",
+        "--epochs",
+        "1",
+        "--warmup-epochs",
+        "0",
+        "--num-workers",
+        "0",
+        "-o",
+        str(tmp_path),
+    ]
+    predict_args = [
+        "chemprop",
+        "predict",
+        "-i",
+        input_path,
+        "--descriptors-path",
+        descriptors_path,
+        "--atom-features-path",
+        atom_features_path,
+        "--bond-features-path",
+        bond_features_path,
+        "--atom-descriptors-path",
+        atom_descriptors_path,
+        "--model-paths",
+        str(tmp_path / "model_0" / "best.pt"),
+        "--cal-path",
+        input_path,
+        "--cal-descriptors-path",
+        descriptors_path,
+        "--cal-atom-features-path",
+        atom_features_path,
+        "--cal-bond-features-path",
+        bond_features_path,
+        "--cal-atom-descriptors-path",
+        atom_descriptors_path,
+        "--uncertainty-method",
+        "mve",
+        "--calibration-method",
+        "zscaling",
+        "-o",
+        str(tmp_path / "preds.csv"),
+    ]
+
+    with monkeypatch.context() as m:
+        m.setattr("sys.argv", train_args)
+        main()
+        m.setattr("sys.argv", predict_args)
+        main()
+
+    assert (tmp_path / "preds.csv").exists()
+
+
 @pytest.mark.parametrize("ffn_block_index", ["0", "1"])
 def test_fingerprint_quick(monkeypatch, data_path, model_path, ffn_block_index):
     input_path, *_ = data_path
