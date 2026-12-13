@@ -166,8 +166,7 @@ def add_predict_args(parser: ArgumentParser) -> ArgumentParser:
     # )
     unc_args.add_argument(
         "--cal-descriptors-path",
-        nargs="+",
-        action="append",
+        type=Path,
         help="Path to extra descriptors to concatenate to learned representation in calibration dataset.",
     )
     # TODO: Add in v2.1.x
@@ -178,25 +177,25 @@ def add_predict_args(parser: ArgumentParser) -> ArgumentParser:
     unc_args.add_argument(
         "--cal-atom-features-path",
         nargs="+",
-        action="append",
+        action="extend",
         help="Path to the extra atom features in calibration dataset.",
     )
     unc_args.add_argument(
         "--cal-atom-descriptors-path",
         nargs="+",
-        action="append",
+        action="extend",
         help="Path to the extra atom descriptors in calibration dataset.",
     )
     unc_args.add_argument(
         "--cal-bond-features-path",
         nargs="+",
-        action="append",
+        action="extend",
         help="Path to the extra bond descriptors in calibration dataset.",
     )
     unc_args.add_argument(
         "--cal-bond-descriptors-path",
         nargs="+",
-        action="append",
+        action="extend",
         help="Path to the extra bond descriptors in calibration dataset.",
     )
     parser.add_argument(
