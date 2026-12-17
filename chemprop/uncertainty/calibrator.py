@@ -281,14 +281,14 @@ class RegressionConformalCalibrator(RegressionCalibrator):
 
             num_data = targets_j.shape[0]
             if self.alpha >= 1 / (num_data + 1):
-                q_level = math.ceil((num_data + 1) * (1 - self.alpha)) / num_data
+                rank = math.ceil((num_data + 1) * (1 - self.alpha))
             else:
-                q_level = 1
+                rank = num_data
                 logger.warning(
                     "The error rate (i.e., `alpha`) is smaller than `1 / (number of data + 1)`, so the `1 - alpha` quantile is set to 1, "
                     "but this only ensures that the coverage is trivially satisfied."
                 )
-            qhat = torch.quantile(calibration_scores, q_level, interpolation="higher")
+            qhat = calibration_scores.kthvalue(rank).values
             self.qhats.append(qhat)
 
         self.qhats = torch.tensor(self.qhats)
@@ -622,14 +622,14 @@ class MulticlassConformalCalibrator(MulticlassClassificationCalibrator):
             scores_j = torch.gather(scores_j, 1, targets_j.unsqueeze(1)).squeeze(1)
             num_data = targets_j.shape[0]
             if self.alpha >= 1 / (num_data + 1):
-                q_level = math.ceil((num_data + 1) * (1 - self.alpha)) / num_data
+                rank = math.ceil((num_data + 1) * (1 - self.alpha))
             else:
-                q_level = 1
+                rank = num_data
                 logger.warning(
                     "`alpha` is smaller than `1 / (number of data + 1)`, so the `1 - alpha` quantile is set to 1, "
                     "but this only ensures that the coverage is trivially satisfied."
                 )
-            qhat = torch.quantile(scores_j, q_level, interpolation="higher")
+            qhat = scores_j.kthvalue(rank).values
             self.qhats.append(qhat)
 
         self.qhats = torch.tensor(self.qhats)

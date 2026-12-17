@@ -215,7 +215,7 @@ def test_MVEWeightingCalibrator(
                 ]
             ),
             torch.tensor(
-                [[[0, 1, 0], [1, 0, 0]], [[1, 0, 0], [1, 0, 0]], [[1, 0, 0], [0, 1, 0]]]
+                [[[0, 1, 0], [1, 0, 0]], [[1, 0, 0], [0, 0, 0]], [[0, 0, 0], [0, 1, 0]]]
             ).int(),
         )
     ],
@@ -254,7 +254,7 @@ def test_AdaptiveMulticlassConformalCalibrator(
                 ]
             ),
             torch.tensor(
-                [[[0, 1, 0], [1, 0, 1]], [[1, 0, 0], [1, 1, 0]], [[1, 0, 0], [1, 1, 1]]]
+                [[[0, 0, 0], [1, 0, 0]], [[1, 0, 0], [1, 0, 0]], [[1, 0, 0], [0, 1, 0]]]
             ).int(),
         )
     ],
@@ -305,7 +305,7 @@ def test_MultilabelConformalCalibrator(cal_uncs, cal_targets, cal_mask, test_unc
             torch.arange(10, 110).unsqueeze(1),
             torch.ones([100, 1], dtype=torch.bool),
             torch.arange(100, 200).unsqueeze(1) / 20,
-            torch.arange(14.6, 19.55, 0.05).unsqueeze(1),
+            torch.arange(14.55, 19.55, 0.05).unsqueeze(1),
         ),
         (
             torch.arange(100).unsqueeze(1),
