@@ -207,7 +207,12 @@ def test_format_probability_string(test_predictions: np.ndarray, expected_output
 
 @pytest.mark.parametrize(
     "input_shape,expected_output_shape",
-    [((4, 2, 3), (4, 2)), ((2, 499, 1, 3), (2, 499, 1)), ((51, 1, 3), (51, 1))],
+    [
+        ((4, 2, 3), (4, 2)),
+        ((2, 499, 1, 3), (2, 499, 1)),
+        ((51, 1, 3), (51, 1)),
+        ((0, 1, 3), (0, 1)),
+    ],
 )
 def test_format_probability_string__various_dimensions(
     input_shape: int, expected_output_shape: int

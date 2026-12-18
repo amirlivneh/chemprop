@@ -310,10 +310,10 @@ class MulticlassClassificationFFN(_FFNPredictorBase):
         return self.output_dim // (self.n_targets * self.n_classes)
 
     def forward(self, Z: Tensor) -> Tensor:
-        return super().forward(Z).reshape(Z.shape[0], -1, self.n_classes).softmax(-1)
+        return super().forward(Z).reshape(Z.shape[0], self.n_tasks, self.n_classes).softmax(-1)
 
     def train_step(self, Z: Tensor) -> Tensor:
-        return super().forward(Z).reshape(Z.shape[0], -1, self.n_classes)
+        return super().forward(Z).reshape(Z.shape[0], self.n_tasks, self.n_classes)
 
 
 @PredictorRegistry.register("multiclass-dirichlet")
