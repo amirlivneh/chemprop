@@ -288,7 +288,9 @@ class RegressionConformalCalibrator(RegressionCalibrator):
                     "The error rate (i.e., `alpha`) is smaller than `1 / (number of data + 1)`, so the `1 - alpha` quantile is set to 1, "
                     "but this only ensures that the coverage is trivially satisfied."
                 )
-            qhat = torch.quantile(calibration_scores, q_level, interpolation="higher")
+            qhat = torch.quantile(calibration_scores.double(), q_level, interpolation="lower").to(
+                calibration_scores.dtype
+            )
             self.qhats.append(qhat)
 
         self.qhats = torch.tensor(self.qhats)
@@ -629,7 +631,9 @@ class MulticlassConformalCalibrator(MulticlassClassificationCalibrator):
                     "`alpha` is smaller than `1 / (number of data + 1)`, so the `1 - alpha` quantile is set to 1, "
                     "but this only ensures that the coverage is trivially satisfied."
                 )
-            qhat = torch.quantile(scores_j, q_level, interpolation="higher")
+            qhat = torch.quantile(scores_j.double(), q_level, interpolation="lower").to(
+                scores_j.dtype
+            )
             self.qhats.append(qhat)
 
         self.qhats = torch.tensor(self.qhats)
