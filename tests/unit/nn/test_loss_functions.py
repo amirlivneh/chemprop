@@ -389,6 +389,16 @@ def test_BinaryMCC(preds, targets, mask, weights, task_weights, lt_mask, gt_mask
             torch.zeros([2, 2], dtype=bool),
             torch.tensor(1.0, dtype=torch.float),
         ),
+        (
+            torch.tensor([[[2.0, 0, 0]], [[2.0, 0, 0]]]),
+            torch.tensor([[0], [0]]),
+            torch.ones([2, 1], dtype=torch.bool),
+            torch.ones([2]),
+            torch.ones([1]),
+            torch.zeros([2, 1], dtype=torch.bool),
+            torch.zeros([2, 1], dtype=torch.bool),
+            torch.tensor(1.0, dtype=torch.float),
+        ),
     ],
 )
 def test_MulticlassMCC(
