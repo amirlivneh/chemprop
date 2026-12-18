@@ -803,13 +803,20 @@ class MulticlassDirichletEstimator(UncertaintyEstimator):
 
             return (mol_preds, atom_preds, bond_preds), (mol_uncs, atom_uncs, bond_uncs)
 
+    def _predictors(self, model):
+        if isinstance(model, MPNN):
+            return [model.predictor]
+        return [predictor for predictor in model.predictors if predictor is not None]
+
     def _setup_model(self, model):
-        model.predictor._forward = model.predictor.forward
-        model.predictor.forward = types.MethodType(self._forward.__func__, model.predictor)
+        for predictor in self._predictors(model):
+            predictor._dirichlet_forward = predictor.forward
+            predictor.forward = types.MethodType(self._forward.__func__, predictor)
 
     def _restore_model(self, model):
-        model.predictor.forward = model.predictor._forward
-        del model.predictor._forward
+        for predictor in self._predictors(model):
+            predictor.forward = predictor._dirichlet_forward
+            del predictor._dirichlet_forward
 
     def _forward(self, Z: Tensor) -> Tensor:
         alpha = self.train_step(Z)
