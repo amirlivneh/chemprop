@@ -129,16 +129,17 @@ class TestPredictorPerLayer:
         assert (out >= 0).all() and (out <= 1).all()
 
     @pytest.mark.parametrize("hidden_dims", [[256, 128]])
-    def test_multiclass_classification_ffn_per_layer(self, hidden_dims):
+    @pytest.mark.parametrize("n_rows", [4, 0])
+    def test_multiclass_classification_ffn_per_layer(self, hidden_dims, n_rows):
         from chemprop.nn.predictors import MulticlassClassificationFFN
 
         pred = MulticlassClassificationFFN(
             n_classes=3, n_tasks=2, input_dim=150, hidden_dim=hidden_dims
         )
-        z = torch.randn(4, 150)
+        z = torch.randn(n_rows, 150)
         out = pred(z)
-        assert out.shape == (4, 2, 3)
-        assert torch.allclose(out.sum(-1), torch.ones(4, 2), atol=1e-5)
+        assert out.shape == (n_rows, 2, 3)
+        assert torch.allclose(out.sum(-1), torch.ones(n_rows, 2), atol=1e-5)
 
     @pytest.mark.parametrize("hidden_dims", [300, [128, 64]])
     def test_spectral_ffn_per_layer(self, hidden_dims):

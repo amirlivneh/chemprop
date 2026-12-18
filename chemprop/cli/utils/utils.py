@@ -39,6 +39,8 @@ def _to_str(number: float) -> str:
 
 def format_probability_string(test_preds: np.ndarray) -> np.ndarray:
     axis = test_preds.ndim - 1
+    if test_preds.size == 0:
+        return np.empty(test_preds.shape[:axis], dtype=object)
     formatted_probability_strings = np.apply_along_axis(
         lambda x: ",".join(map(_to_str, x)), axis, test_preds
     )
