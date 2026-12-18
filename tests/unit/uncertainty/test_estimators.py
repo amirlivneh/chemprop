@@ -4,7 +4,8 @@ import torch
 from torch.utils.data import DataLoader
 
 from chemprop.data import MoleculeDatapoint, MoleculeDataset, collate_batch
-from chemprop.models import MPNN
+from chemprop.models import MPNN, MolAtomBondMPNN
+from chemprop.nn import MABBondMessagePassing, MeanAggregation, MulticlassDirichletFFN
 from chemprop.uncertainty.estimator import (
     ClassificationDirichletEstimator,
     DropoutEstimator,
@@ -158,3 +159,20 @@ def test_MulticlassDirichletEstimator(data_dir, dataloader, trainer):
         preds, torch.tensor([[[[0.906426, 0.046787, 0.046787]], [[0.925395, 0.037303, 0.037303]]]])
     )
     torch.testing.assert_close(uncs, torch.tensor([[[0.140361], [0.111908]]]))
+
+
+def test_MulticlassDirichletEstimator_mol_atom_bond():
+    predictors = {
+        f"{kind}_predictor": MulticlassDirichletFFN(n_classes=3) for kind in ["mol", "atom", "bond"]
+    }
+    model = MolAtomBondMPNN(
+        message_passing=MABBondMessagePassing(), agg=MeanAggregation(), **predictors
+    )
+    estimator = MulticlassDirichletEstimator()
+
+    estimator._setup_model(model)
+    Z = torch.randn(2, model.mol_predictor.input_dim)
+    assert all(predictor(Z).shape[-1] == 4 for predictor in model.predictors)
+
+    estimator._restore_model(model)
+    assert all(predictor(Z).shape[-1] == 3 for predictor in model.predictors)
