@@ -276,3 +276,17 @@ def test_metric_integeration(loss_fn, metric_fn, train_step, forward, targets, m
 
     for value in val_metrics:
         assert abs(float(value) - test_metric) <= 0.01 * max(abs(float(value)), abs(test_metric))
+
+
+@pytest.mark.parametrize("offset", [0.0, -270.0, 1e4])
+def test_r2_large_offset(offset):
+    targets = torch.tensor([3.9062] + [0.0] * 9) + offset
+    preds = torch.tensor([0.0] * 5 + [-0.8545] + [0.0] * 4) + offset
+    mask = torch.ones_like(targets, dtype=torch.bool)
+
+    t, p = targets.double(), preds.double()
+    expected = 1 - ((t - p) ** 2).sum() / ((t - t.mean()) ** 2).sum()
+
+    metric = R2Score()
+    metric.update(preds, targets, mask)
+    torch.testing.assert_close(metric.compute().double(), expected, rtol=1e-4, atol=1e-4)
