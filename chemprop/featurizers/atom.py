@@ -2,10 +2,49 @@ from enum import auto
 from typing import Sequence
 
 import numpy as np
-from rdkit.Chem.rdchem import Atom, HybridizationType
+from rdkit import Chem
+from rdkit.Chem.rdchem import Atom, ChiralType, HybridizationType
 
 from chemprop.featurizers.base import VectorFeaturizer
 from chemprop.utils.utils import EnumMapping
+
+_TETRAHEDRAL = (ChiralType.CHI_TETRAHEDRAL_CW, ChiralType.CHI_TETRAHEDRAL_CCW)
+
+
+def _permutation_is_odd(keys: Sequence[int]) -> bool:
+    order = sorted(range(len(keys)), key=keys.__getitem__)
+    seen, odd = [False] * len(order), False
+    for i in range(len(order)):
+        j, cycle = i, 0
+        while not seen[j]:
+            seen[j] = True
+            j = order[j]
+            cycle += 1
+        if cycle and cycle % 2 == 0:
+            odd = not odd
+    return odd
+
+
+def canonical_chiral_tag(a: Atom) -> int:
+    """The atom's tetrahedral chiral tag, expressed relative to a canonical neighbor order.
+
+    RDKit's ``CHI_TETRAHEDRAL_CW``/``CCW`` tags describe the arrangement of the neighbors *in the
+    order the atom's bonds are stored*, which depends on how the molecule was written. The same
+    stereocenter can therefore be tagged CW in one SMILES and CCW in another. This function
+    re-expresses the tag relative to the neighbors sorted by canonical atom rank, so it depends
+    only on the molecule's actual stereochemistry. Other tags are returned unchanged.
+    """
+    tag = a.GetChiralTag()
+    if tag not in _TETRAHEDRAL:
+        return int(tag)
+
+    ranks = Chem.CanonicalRankAtoms(a.GetOwningMol(), breakTies=True)
+    idx = a.GetIdx()
+    keys = [ranks[b.GetOtherAtomIdx(idx)] for b in a.GetBonds()]
+    if _permutation_is_odd(keys):
+        tag = _TETRAHEDRAL[1] if tag == _TETRAHEDRAL[0] else _TETRAHEDRAL[0]
+
+    return int(tag)
 
 
 class MultiHotAtomFeaturizer(VectorFeaturizer[Atom]):
@@ -55,7 +94,9 @@ class MultiHotAtomFeaturizer(VectorFeaturizer[Atom]):
         chiral_tags: Sequence[int],
         num_Hs: Sequence[int],
         hybridizations: Sequence[int],
+        canonical_chirality: bool = False,
     ):
+        self.canonical_chirality = canonical_chirality
         self.atomic_nums = {j: i for i, j in enumerate(atomic_nums)}
         self.degrees = {i: i for i in degrees}
         self.formal_charges = {j: i for i, j in enumerate(formal_charges)}
@@ -96,7 +137,7 @@ class MultiHotAtomFeaturizer(VectorFeaturizer[Atom]):
             a.GetAtomicNum(),
             a.GetTotalDegree(),
             a.GetFormalCharge(),
-            int(a.GetChiralTag()),
+            canonical_chiral_tag(a) if self.canonical_chirality else int(a.GetChiralTag()),
             int(a.GetTotalNumHs()),
             a.GetHybridization(),
         ]
@@ -123,7 +164,7 @@ class MultiHotAtomFeaturizer(VectorFeaturizer[Atom]):
         return x
 
     @classmethod
-    def v1(cls, max_atomic_num: int = 100):
+    def v1(cls, max_atomic_num: int = 100, canonical_chirality: bool = False):
         r"""The original implementation used in Chemprop V1 [1]_, [2]_.
 
         Parameters
@@ -154,10 +195,11 @@ class MultiHotAtomFeaturizer(VectorFeaturizer[Atom]):
                 HybridizationType.SP3D,
                 HybridizationType.SP3D2,
             ],
+            canonical_chirality=canonical_chirality,
         )
 
     @classmethod
-    def v2(cls):
+    def v2(cls, canonical_chirality: bool = False):
         """An implementation that includes an atom type bit for all elements in the first four rows of the periodic table plus iodine."""
 
         return cls(
@@ -175,10 +217,11 @@ class MultiHotAtomFeaturizer(VectorFeaturizer[Atom]):
                 HybridizationType.SP3D,
                 HybridizationType.SP3D2,
             ],
+            canonical_chirality=canonical_chirality,
         )
 
     @classmethod
-    def organic(cls):
+    def organic(cls, canonical_chirality: bool = False):
         r"""A specific parameterization intended for use with organic or drug-like molecules.
 
         This parameterization features:
@@ -198,6 +241,7 @@ class MultiHotAtomFeaturizer(VectorFeaturizer[Atom]):
                 HybridizationType.SP2,
                 HybridizationType.SP3,
             ],
+            canonical_chirality=canonical_chirality,
         )
 
 
@@ -273,15 +317,21 @@ class AtomFeatureMode(EnumMapping):
     RIGR = auto()
 
 
-def get_multi_hot_atom_featurizer(mode: str | AtomFeatureMode) -> MultiHotAtomFeaturizer:
-    """Build the corresponding multi-hot atom featurizer."""
+def get_multi_hot_atom_featurizer(
+    mode: str | AtomFeatureMode, canonical_chirality: bool = False
+) -> MultiHotAtomFeaturizer:
+    """Build the corresponding multi-hot atom featurizer.
+
+    ``canonical_chirality`` makes the chirality feature independent of atom order (see
+    :func:`canonical_chiral_tag`). It has no effect in ``RIGR`` mode, which has no chirality feature.
+    """
     match AtomFeatureMode.get(mode):
         case AtomFeatureMode.V1:
-            return MultiHotAtomFeaturizer.v1()
+            return MultiHotAtomFeaturizer.v1(canonical_chirality=canonical_chirality)
         case AtomFeatureMode.V2:
-            return MultiHotAtomFeaturizer.v2()
+            return MultiHotAtomFeaturizer.v2(canonical_chirality=canonical_chirality)
         case AtomFeatureMode.ORGANIC:
-            return MultiHotAtomFeaturizer.organic()
+            return MultiHotAtomFeaturizer.organic(canonical_chirality=canonical_chirality)
         case AtomFeatureMode.RIGR:
             return RIGRAtomFeaturizer()
         case _:

@@ -1358,6 +1358,7 @@ def build_datasets(args, train_data, val_data, test_data):
                 args.rxn_mode,
                 args.multi_hot_atom_featurizer_mode,
                 args.use_cuikmolmaker_featurization,
+                canonical_chirality=args.canonical_chirality,
                 n_workers=args.num_workers,
             )
             for data in train_data
@@ -1371,6 +1372,7 @@ def build_datasets(args, train_data, val_data, test_data):
                     args.rxn_mode,
                     args.multi_hot_atom_featurizer_mode,
                     args.use_cuikmolmaker_featurization,
+                    canonical_chirality=args.canonical_chirality,
                     n_workers=args.num_workers,
                 )
                 for data in val_data
@@ -1386,6 +1388,7 @@ def build_datasets(args, train_data, val_data, test_data):
                     args.rxn_mode,
                     args.multi_hot_atom_featurizer_mode,
                     args.use_cuikmolmaker_featurization,
+                    canonical_chirality=args.canonical_chirality,
                     n_workers=args.num_workers,
                 )
                 for data in test_data
@@ -1402,6 +1405,7 @@ def build_datasets(args, train_data, val_data, test_data):
             args.rxn_mode,
             args.multi_hot_atom_featurizer_mode,
             args.use_cuikmolmaker_featurization,
+            canonical_chirality=args.canonical_chirality,
             n_workers=args.num_workers,
         )
         if len(val_data) > 0:
@@ -1410,6 +1414,7 @@ def build_datasets(args, train_data, val_data, test_data):
                 args.rxn_mode,
                 args.multi_hot_atom_featurizer_mode,
                 args.use_cuikmolmaker_featurization,
+                canonical_chirality=args.canonical_chirality,
                 n_workers=args.num_workers,
             )
         else:
@@ -1420,6 +1425,7 @@ def build_datasets(args, train_data, val_data, test_data):
                 args.rxn_mode,
                 args.multi_hot_atom_featurizer_mode,
                 args.use_cuikmolmaker_featurization,
+                canonical_chirality=args.canonical_chirality,
                 n_workers=args.num_workers,
             )
         else:

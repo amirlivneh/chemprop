@@ -364,6 +364,7 @@ def prepare_data_loader(
             args.rxn_mode,
             args.multi_hot_atom_featurizer_mode,
             args.use_cuikmolmaker_featurization,
+            canonical_chirality=args.canonical_chirality,
             n_workers=args.num_workers,
         )
         for d in datas

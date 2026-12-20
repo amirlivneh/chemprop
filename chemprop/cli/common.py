@@ -79,6 +79,14 @@ def add_common_args(parser: ArgumentParser) -> ArgumentParser:
 - ``RIGR``: Modified V2 (default) featurizer using only the resonance-invariant atom and bond features.""",
     )
     featurization_args.add_argument(
+        "--canonical-chirality",
+        action="store_true",
+        help="""Encode tetrahedral stereocenters relative to a canonical neighbor order, so the same
+molecule gets the same features however its SMILES is written. Without this flag, the chirality
+feature is RDKit's raw clockwise/counterclockwise tag, which depends on atom order. Use the same
+setting for training and prediction. Not supported with ``--use-cuikmolmaker-featurization``.""",
+    )
+    featurization_args.add_argument(
         "--keep-h",
         action="store_true",
         help="Whether hydrogens explicitly specified in input should be kept in the mol graph",
@@ -234,6 +242,11 @@ def process_common_args(args: Namespace) -> Namespace:
 
 def validate_common_args(args):
     if args.use_cuikmolmaker_featurization:
+        if getattr(args, "canonical_chirality", False):
+            raise ArgumentError(
+                argument=None,
+                message="`--canonical-chirality` is not supported with cuik-molmaker featurization.",
+            )
         is_reaction_task = bool(args.reaction_columns)
         if args.keep_h and not is_reaction_task:
             raise ArgumentError(

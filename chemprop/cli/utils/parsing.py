@@ -557,8 +557,11 @@ def make_dataset(
     multi_hot_atom_featurizer_mode: Literal["V1", "V2", "ORGANIC", "RIGR"] = "V2",
     cuikmolmaker_featurization: bool = False,
     n_workers: int = 0,
+    canonical_chirality: bool = False,
 ) -> MoleculeDataset | CuikmolmakerDataset | MolAtomBondDataset | ReactionDataset:
-    atom_featurizer = get_multi_hot_atom_featurizer(multi_hot_atom_featurizer_mode)
+    atom_featurizer = get_multi_hot_atom_featurizer(
+        multi_hot_atom_featurizer_mode, canonical_chirality=canonical_chirality
+    )
     match multi_hot_atom_featurizer_mode:
         case "RIGR":
             bond_featurizer = RIGRBondFeaturizer()
