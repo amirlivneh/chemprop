@@ -1022,7 +1022,7 @@ def load_and_use_pretrained_model_scalers(model_path: Path, train_dset, val_dset
 
     if isinstance(train_dset, MolAtomBondDataset):
         for kind, predictor in zip(["mol", "atom", "bond"], _model.predictors):
-            if isinstance(predictor.output_transform, UnscaleTransform):
+            if predictor is not None and isinstance(predictor.output_transform, UnscaleTransform):
                 scaler = predictor.output_transform.to_standard_scaler()
                 train_dset.normalize_targets(kind, scaler)
                 if val_dset is not None:
@@ -1884,11 +1884,19 @@ def train_model(
             if args.model_frzn or args.freeze_encoder:
                 model.message_passing.apply(lambda module: module.requires_grad_(False))
                 model.message_passing.eval()
-                model.bn.apply(lambda module: module.requires_grad_(False))
-                model.bn.eval()
-                for idx in range(args.frzn_ffn_layers):
-                    model.predictor.ffn[idx].requires_grad_(False)
-                    model.predictor.ffn[idx + 1].eval()
+                if isinstance(model, MolAtomBondMPNN):
+                    bns = model.bns
+                    predictors = [p for p in model.predictors if p is not None]
+                else:
+                    bns = [model.bn]
+                    predictors = [model.predictor]
+                for bn in bns:
+                    bn.apply(lambda module: module.requires_grad_(False))
+                    bn.eval()
+                for predictor in predictors:
+                    for idx in range(args.frzn_ffn_layers):
+                        predictor.ffn[idx].requires_grad_(False)
+                        predictor.ffn[idx + 1].eval()
         else:
             if isinstance(train_loader.dataset, MolAtomBondDataset):
                 model = build_MAB_model(

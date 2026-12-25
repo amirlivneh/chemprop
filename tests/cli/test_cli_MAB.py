@@ -5,6 +5,7 @@ import sys
 
 import numpy as np
 import pytest
+import torch
 
 from chemprop.cli.hpopt import NO_HYPEROPT, NO_OPTUNA, NO_RAY
 from chemprop.cli.main import main
@@ -226,6 +227,56 @@ def test_train_evidential_v_kl(monkeypatch, regression_data_path, tmp_path):
     model = MolAtomBondMPNN.load_from_checkpoint(tmp_path / "model_0" / "checkpoints" / "last.ckpt")
     for predictor in model.predictors:
         assert predictor.criterion.v_kl == pytest.approx(0.5)
+
+
+def test_freeze_model(monkeypatch, regression_data_path, regression_no_bond_model_path, tmp_path):
+    input_path, smiles, mol_targets, atom_targets, *_ = regression_data_path
+
+    args = [
+        "chemprop",
+        "train",
+        "-i",
+        input_path,
+        "--smiles-columns",
+        smiles,
+        "--mol-target-columns",
+        *mol_targets,
+        "--atom-target-columns",
+        *atom_targets,
+        "--epochs",
+        "3",
+        "--num-workers",
+        "0",
+        "--keep-h",
+        "--reorder-atoms",
+        "--split-sizes",
+        "0.4",
+        "0.3",
+        "0.3",
+        "--save-dir",
+        str(tmp_path),
+        "--checkpoint",
+        regression_no_bond_model_path,
+        "--freeze-encoder",
+        "--frzn-ffn-layers",
+        "1",
+    ]
+
+    with monkeypatch.context() as m:
+        m.setattr("sys.argv", args)
+        main()
+
+    trained_model = MolAtomBondMPNN.load_from_checkpoint(
+        tmp_path / "model_0" / "checkpoints" / "last.ckpt"
+    )
+    frzn_model = MolAtomBondMPNN.load_from_file(regression_no_bond_model_path)
+
+    trained_weights = trained_model.message_passing.state_dict()
+    for name, weight in frzn_model.message_passing.state_dict().items():
+        assert torch.equal(trained_weights[name], weight)
+    for trained, frzn in zip(trained_model.predictors[:2], frzn_model.predictors[:2]):
+        assert torch.equal(trained.ffn[0][0].weight, frzn.ffn[0][0].weight)
+        assert not torch.equal(trained.ffn[1][2].weight, frzn.ffn[1][2].weight)
 
 
 def test_train_regression_quick_features(monkeypatch, regression_data_path, extras_paths):
