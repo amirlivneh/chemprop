@@ -92,6 +92,9 @@ def test_PlattCalibrator(
     """
     Testing the PlattCalibrator
     """
+    cal_targets = cal_targets.float()
+    original_cal_targets = cal_targets.clone()
+
     calibrator1 = PlattCalibrator()
     calibrator1.fit(cal_uncs, cal_targets, cal_mask)
     uncs1 = calibrator1.apply(test_uncs)
@@ -102,6 +105,7 @@ def test_PlattCalibrator(
 
     torch.testing.assert_close(uncs1, cal_test_uncs, rtol=1e-4, atol=1e-4)
     torch.testing.assert_close(uncs2, cal_test_uncs_with_training_targets, rtol=1e-4, atol=1e-4)
+    torch.testing.assert_close(cal_targets, original_cal_targets)
 
 
 @pytest.mark.parametrize(

@@ -377,7 +377,7 @@ class PlattCalibrator(BinaryClassificationCalibrator):
                 (n_positive_examples + 1) / (n_positive_examples + 2)
             ).expand_as(targets)
 
-            targets = targets.float()
+            targets = targets.float().clone()
             targets[targets == 0] = negative_target_bayes_MAP[targets == 0]
             targets[targets == 1] = positive_target_bayes_MAP[targets == 1]
         else:
