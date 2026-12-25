@@ -3,6 +3,7 @@ import csv
 from lightning import pytorch as pl
 import numpy as np
 import pytest
+import torch
 
 from chemprop.conf import LIGHTNING_26_COMPAT_ARGS
 from chemprop.data.dataloader import build_dataloader
@@ -11,7 +12,8 @@ from chemprop.data.datasets import MoleculeDataset
 from chemprop.featurizers.atom import MultiHotAtomFeaturizer
 from chemprop.featurizers.molgraph.molecule import SimpleMoleculeMolGraphFeaturizer
 from chemprop.models.model import MPNN
-from chemprop.utils.v1_to_v2 import convert_model_file_v1_to_v2
+from chemprop.nn.metrics import BoundedMSE
+from chemprop.utils.v1_to_v2 import convert_hyper_parameters_v1_to_v2, convert_model_file_v1_to_v2
 
 
 @pytest.fixture
@@ -68,3 +70,14 @@ def test_converter_v1_4(tmp_path, example_model_v1_4_path):
 
     convert_model_file_v1_to_v2(example_model_v1_4_path, model_v2_save_path)
     assert model_v2_save_path.exists()
+
+
+def test_converter_bounded_metric_and_loss(example_model_v1_path):
+    model_v1_dict = torch.load(example_model_v1_path, map_location="cpu", weights_only=False)
+    model_v1_dict["args"].metric = "bounded_mse"
+    model_v1_dict["args"].loss_function = "bounded_mse"
+
+    hyper_parameters_v2 = convert_hyper_parameters_v1_to_v2(model_v1_dict)
+
+    assert isinstance(hyper_parameters_v2["metrics"][0], BoundedMSE)
+    assert isinstance(hyper_parameters_v2["predictor"]["criterion"], BoundedMSE)
